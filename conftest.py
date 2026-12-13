@@ -2,11 +2,15 @@ import os
 import time
 import pytest
 
+from clients.employees_client import EmployeesClient
+
 @pytest.fixture(scope="session")
 def base_url():
     return os.getenv("BASE_URL", "http://localhost:8080")
 
-
+@pytest.fixture(scope="session")
+def employees_client(base_url):
+    return EmployeesClient(base_url)
 
 
 @pytest.fixture
