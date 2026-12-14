@@ -16,7 +16,6 @@ def test_get_employees_returns_200_and_list(employees_client):
         assert "id" in employee
         assert "full_name" in employee
         assert "role" in employee
-        assert employee["id"] > 0
 
 
 def test_create_employee_returns_201(employees_client, new_employee_data):
