@@ -3,6 +3,7 @@ import time
 import pytest
 
 from clients.employees_client import EmployeesClient
+from clients.tasks_client import TasksClient
 
 @pytest.fixture(scope="session")
 def base_url():
@@ -23,3 +24,32 @@ def new_employee_data():
         "role": {"role": "Employee", "salary": 10000, "desc": "QA test"},
         "working_since": 2024
     }
+
+
+@pytest.fixture(scope="session")
+def tasks_client(base_url):
+    return TasksClient(base_url)
+
+
+def _create_employee_with_role(employees_client, role):
+    # Helper (not a fixture): creates an employee with the given role in the system
+    data = {
+        "id_number": time.time_ns() % 1_000_000_000,
+        "first_name": role,
+        "last_name": "Test",
+        "role": {"role": role, "salary": 10000, "desc": "QA test"},
+        "working_since": 2024
+    }
+    response = employees_client.create_employee(data)
+    assert response.status_code == 201
+    return data
+
+
+@pytest.fixture
+def viewer(employees_client):
+    return _create_employee_with_role(employees_client, "Viewer")
+
+
+@pytest.fixture
+def regular_employee(employees_client):
+    return _create_employee_with_role(employees_client, "Employee")
