@@ -1,7 +1,5 @@
 import pytest
 
-# Task data as the server expects it (see POST /api/tasks)
-
 
 def build_task(creator, assignee, description):
     return {
@@ -13,8 +11,27 @@ def build_task(creator, assignee, description):
     }
 
 
-@pytest.mark.xfail(reason="BUG: Viewer gets 400 instead of 403", strict=True)
+@pytest.mark.xfail(reason="BUG: Viewer gets 400 instead of 403", strict=True, raises=AssertionError)
 def test_viewer_cannot_create_task(tasks_client, viewer, regular_employee):
     task = build_task(viewer, regular_employee, "viewer task" )
     response = tasks_client.create_task(task)
     assert response.status_code == 403
+
+def test_employee_can_create_task(tasks_client, employee_with_role, regular_employee):
+    creator = employee_with_role("Employee")
+    task = build_task(creator, regular_employee, "Normal Employee")
+    response =  tasks_client.create_task(task)
+    assert response.status_code == 201
+
+def test_admin_can_create_task(tasks_client, employee_with_role, regular_employee):
+    creator = employee_with_role("Admin")
+    task = build_task(creator, regular_employee, "Admin")
+    response =  tasks_client.create_task(task)
+    assert response.status_code == 201
+
+def test_manager_can_create_task(tasks_client, employee_with_role, regular_employee):
+    creator = employee_with_role("MANAGER")
+    task = build_task(creator, regular_employee, "Manager")
+    response =  tasks_client.create_task(task)
+    assert response.status_code == 201
+

@@ -53,3 +53,12 @@ def viewer(employees_client):
 @pytest.fixture
 def regular_employee(employees_client):
     return _create_employee_with_role(employees_client, "Employee")
+
+
+@pytest.fixture
+def employee_with_role(employees_client):
+    # Returns a function. A test calls it with a role name and gets a new employee:
+    #   admin = employee_with_role("Admin")
+    def make(role):
+        return _create_employee_with_role(employees_client, role)
+    return make
