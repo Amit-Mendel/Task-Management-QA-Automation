@@ -1,6 +1,3 @@
-import pytest
-
-
 def build_task(creator, assignee, description):
     return {
         "task": description,
@@ -11,7 +8,6 @@ def build_task(creator, assignee, description):
     }
 
 
-@pytest.mark.xfail(reason="BUG: Viewer gets 400 instead of 403", strict=True, raises=AssertionError)
 def test_viewer_cannot_create_task(tasks_client, viewer, regular_employee):
     task = build_task(viewer, regular_employee, "viewer task" )
     response = tasks_client.create_task(task)
