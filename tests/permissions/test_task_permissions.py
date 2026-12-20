@@ -35,3 +35,8 @@ def test_manager_can_create_task(tasks_client, employee_with_role, regular_emplo
     response =  tasks_client.create_task(task)
     assert response.status_code == 201
 
+def test_create_task_with_nonexistent_creator_returns_400(tasks_client,regular_employee):
+    fake_creator = {"id_number": 999999999}
+    task = build_task(fake_creator,regular_employee,"fake employee")
+    response = tasks_client.create_task(task)
+    assert response.status_code == 400
