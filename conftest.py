@@ -2,6 +2,7 @@ import os
 import time
 import pytest
 
+from clients.db_client import DbClient
 from clients.employees_client import EmployeesClient
 from clients.tasks_client import TasksClient
 
@@ -32,7 +33,6 @@ def tasks_client(base_url):
 
 
 def _create_employee_with_role(employees_client, role):
-    # Helper (not a fixture): creates an employee with the given role in the system
     data = {
         "id_number": time.time_ns() % 1_000_000_000,
         "first_name": role,
@@ -57,8 +57,14 @@ def regular_employee(employees_client):
 
 @pytest.fixture
 def employee_with_role(employees_client):
-    # Returns a function. A test calls it with a role name and gets a new employee:
-    #   admin = employee_with_role("Admin")
     def make(role):
         return _create_employee_with_role(employees_client, role)
     return make
+
+@pytest.fixture(scope="session")
+def db_pass():
+    return os.getenv("DB_PASSWORD", "YourPassword123!")
+
+@pytest.fixture(scope="session")
+def db_client(db_pass):
+    return DbClient(db_pass)
