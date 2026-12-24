@@ -1,4 +1,3 @@
-from conftest import tasks_client, db_client
 
 
 def test_status_update_is_saved_in_db(tasks_client, db_client, regular_employee):
