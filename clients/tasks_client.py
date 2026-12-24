@@ -21,3 +21,12 @@ class TasksClient:
     def add_subtask(self, parent_id, task_data):
         response = requests.post(f"{self.url}/{parent_id}/subtasks", json = task_data)
         return response
+
+    def delete_task(self, task_id, employee_id):
+        response = requests.delete(f"{self.url}/{task_id}", params={"employee_id": employee_id})
+        return response
+
+    def update_assign(self, taskID,employee_id, assignedEmployee):
+        body = {"employee_id": employee_id, "assignee_id":assignedEmployee}
+        response = requests.put(f"{self.url}/{taskID}/assignee", json=body)
+        return response
