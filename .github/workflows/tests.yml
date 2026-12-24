@@ -1,0 +1,90 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the tests
+        uses: actions/checkout@v4
+
+      - name: Get the backend
+        uses: actions/checkout@v4
+        with:
+          repository: Amit-Mendel/Task-Management-Backend-System
+          path: backend
+
+      # The backend needs a DB password and the tests need the same one.
+      # It's made up fresh on every run, so there is nothing to store as a secret.
+      - name: Make up a DB password
+        run: |
+          PASSWORD="Ci-$(openssl rand -hex 8)-Aa1!"
+          echo "::add-mask::$PASSWORD"
+          echo "DB_PASSWORD=$PASSWORD" > backend/.env
+          echo "DB_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+
+      # The db-init container sometimes starts before SQL Server is ready,
+      # so if the first try fails we just try once more.
+      - name: Start the backend
+        working-directory: backend
+        run: docker compose up -d --build || (sleep 15 && docker compose up -d)
+
+      - name: Wait for the API
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fs http://127.0.0.1:8080/api/hello > /dev/null; then
+              echo "API is up"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "API did not start"
+          docker compose -f backend/docker-compose.yml logs
+          exit 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      - name: Run the tests
+        run: pytest --alluredir=allure-results
+
+      - name: Build the Allure report
+        if: ${{ !cancelled() && hashFiles('allure-results/**') != '' }}
+        run: |
+          npm install -g allure-commandline
+          allure generate allure-results --clean -o allure-report
+
+      - name: Package the report
+        if: ${{ !cancelled() && hashFiles('allure-report/**') != '' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+  publish-report:
+    needs: tests
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.tests.result == 'success' || needs.tests.result == 'failure') }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the report
+        id: deployment
+        uses: actions/deploy-pages@v4
